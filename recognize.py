@@ -17,13 +17,13 @@ DEFAULT_IMAGE = "handwriting.png"
 DEVICE = torch.device("cuda" if torch.cuda.is_available() else "cpu")
 
 
-def load_model():
-    """Load the pretrained TrOCR model and processor."""
-    print(f"Loading model: {MODEL_NAME}")
+def load_model(model_name=MODEL_NAME):
+    """Load a TrOCR model and its processor."""
+    print(f"Loading model: {model_name}")
     print(f"Using device: {DEVICE}")
 
-    processor = TrOCRProcessor.from_pretrained(MODEL_NAME)
-    model = VisionEncoderDecoderModel.from_pretrained(MODEL_NAME)
+    processor = TrOCRProcessor.from_pretrained(model_name)
+    model = VisionEncoderDecoderModel.from_pretrained(model_name)
 
     model.to(DEVICE)
     model.eval()
@@ -115,12 +115,16 @@ def main():
     parser = argparse.ArgumentParser(description="Handwriting recognition with TrOCR")
     parser.add_argument("images", nargs="*", default=[DEFAULT_IMAGE])
     parser.add_argument(
+        "--model", default=MODEL_NAME,
+        help="Hugging Face model name or path to a saved TrOCR model",
+    )
+    parser.add_argument(
         "--lines",
         action="store_true",
         help="split each image into text lines and recognize every line",
     )
     args = parser.parse_args()
-    processor, model = load_model()
+    processor, model = load_model(args.model)
 
     for image_path in args.images:
         try:

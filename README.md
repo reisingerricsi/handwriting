@@ -17,26 +17,39 @@ Download IAM `lines.tgz` and `ascii.tgz` and extract so you have:
 <iam_root>/lines/a01/a01-000u/a01-000u-00.png
 ```
 
-Splits are made by form (90/10/10-style random split, seed 42), so no page appears in two splits.
+Splits are made by form (80% train, 10% validation, 10% test, seed 42), so no page appears in two splits.
 
 ## Scripts
 
 | Script | Purpose |
 |---|---|
-| `recognize.py` | Pretrained TrOCR inference; `--lines` splits multi-line pages |
+| `recognize.py` | TrOCR inference; `--lines` splits multi-line pages |
 | `train_crnn.py` | Train a CNN + BiLSTM + CTC model from scratch |
 | `predict_crnn.py` | Run a trained CRNN checkpoint on one image |
-| `finetune_trocr.py` | Fine-tune `microsoft/trocr-base-handwritten` on IAM |
+| `finetune_trocr.py` | Train TrOCR from scratch on IAM, or fine-tune pretrained weights |
 
 ```bash
 python train_crnn.py --iam-root /path/to/iam --epochs 50
 python predict_crnn.py line.png --checkpoint crnn.pt
 
-python finetune_trocr.py --iam-root /path/to/iam --epochs 3
+python finetune_trocr.py --iam-root /path/to/iam --epochs 50
+python recognize.py line.png --model trocr-iam
 ```
 
+On Windows, if the line images are in `C:\path\to\iam\lines`, use
+`--iam-root "C:\path\to\iam"` for each training command. The same root
+must contain `ascii\lines.txt`.
+
+Both trainers initialize their neural-network weights randomly. TrOCR still
+downloads the architecture configuration, tokenizer, and image processor from
+`microsoft/trocr-base-handwritten`; these are not pretrained model weights.
+To fine-tune the pretrained TrOCR weights instead, pass `--pretrained`,
+`--epochs 3`, and `--lr 5e-6`.
+
 Both trainers report validation/test character and word error rates (CER/WER).
-A GPU is strongly recommended; TrOCR fine-tuning needs roughly 8+ GB of VRAM at batch size 4.
+A GPU is strongly recommended. Training TrOCR from scratch is computationally
+expensive and may require tuning the batch size, learning rate, and epochs.
+The best checkpoint is selected by validation CER.
 
 ## Multi-line pages
 

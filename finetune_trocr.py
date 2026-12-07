@@ -1,16 +1,35 @@
-"""Fine-tune TrOCR on IAM handwriting lines."""
+"""Train TrOCR on IAM handwriting lines."""
 
 import argparse
 
 import torch
 from PIL import Image
 from torch.utils.data import DataLoader, Dataset
-from transformers import TrOCRProcessor, VisionEncoderDecoderModel
+from transformers import TrOCRProcessor, VisionEncoderDecoderConfig, VisionEncoderDecoderModel
 
 from iam_dataset import cer, load_iam_lines, split_samples, wer
 
 MODEL_NAME = "microsoft/trocr-base-handwritten"
 MAX_LABEL_LEN = 128
+
+
+def create_model(processor, pretrained=False):
+    if pretrained:
+        model = VisionEncoderDecoderModel.from_pretrained(MODEL_NAME)
+    else:
+        config = VisionEncoderDecoderConfig.from_pretrained(MODEL_NAME)
+        config.decoder_start_token_id = processor.tokenizer.cls_token_id
+        config.pad_token_id = processor.tokenizer.pad_token_id
+        config.eos_token_id = processor.tokenizer.sep_token_id
+        model = VisionEncoderDecoderModel(config=config)
+
+    model.config.decoder_start_token_id = processor.tokenizer.cls_token_id
+    model.config.pad_token_id = processor.tokenizer.pad_token_id
+    model.config.eos_token_id = processor.tokenizer.sep_token_id
+    model.generation_config.decoder_start_token_id = model.config.decoder_start_token_id
+    model.generation_config.pad_token_id = model.config.pad_token_id
+    model.generation_config.eos_token_id = model.config.eos_token_id
+    return model
 
 
 class TrOCRDataset(Dataset):
@@ -57,18 +76,19 @@ def evaluate(model, processor, loader, device, max_batches=None):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--iam-root", required=True)
-    parser.add_argument("--epochs", type=int, default=3)
+    parser.add_argument("--epochs", type=int, default=50)
     parser.add_argument("--batch-size", type=int, default=4)
-    parser.add_argument("--lr", type=float, default=5e-6)
+    parser.add_argument("--lr", type=float, default=1e-4)
     parser.add_argument("--output", default="trocr-iam")
+    parser.add_argument(
+        "--pretrained", action="store_true",
+        help="fine-tune pretrained TrOCR weights instead of training from scratch",
+    )
     args = parser.parse_args()
 
     device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
     processor = TrOCRProcessor.from_pretrained(MODEL_NAME)
-    model = VisionEncoderDecoderModel.from_pretrained(MODEL_NAME).to(device)
-    model.config.decoder_start_token_id = processor.tokenizer.cls_token_id
-    model.config.pad_token_id = processor.tokenizer.pad_token_id
-    model.config.eos_token_id = processor.tokenizer.sep_token_id
+    model = create_model(processor, pretrained=args.pretrained).to(device)
 
     train, val, test = split_samples(load_iam_lines(args.iam_root))
     print(f"train={len(train)} val={len(val)} test={len(test)} device={device}")
