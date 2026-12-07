@@ -27,6 +27,7 @@ Splits are made by form (80% train, 10% validation, 10% test, seed 42), so no pa
 | `train_crnn.py` | Train a CNN + BiLSTM + CTC model from scratch |
 | `predict_crnn.py` | Run a trained CRNN checkpoint on one image |
 | `finetune_trocr.py` | Train TrOCR from scratch on IAM, or fine-tune pretrained weights |
+| `compare_models.py` | Compare a CRNN checkpoint and TrOCR on the same IAM test lines |
 
 ```bash
 python train_crnn.py --iam-root /path/to/iam --epochs 50
@@ -50,6 +51,25 @@ Both trainers report validation/test character and word error rates (CER/WER).
 A GPU is strongly recommended. Training TrOCR from scratch is computationally
 expensive and may require tuning the batch size, learning rate, and epochs.
 The best checkpoint is selected by validation CER.
+
+## Compare models
+
+```bash
+python compare_models.py --iam-root /path/to/iam --checkpoint crnn.pt --limit 100
+```
+
+Omit `--limit` to compare the entire test split. Both models recognize the same
+lines one at a time; the script prints aggregate CER and WER (lower is better)
+and elapsed seconds per line, including image processing and decoding but not
+model loading. Predictions and references are saved in `comparison.csv`;
+`--output` changes the path. `--model` can select another TrOCR model or a
+local checkpoint.
+
+The default `microsoft/trocr-base-handwritten` was fine-tuned on IAM. Its
+training data may overlap this repository's randomly selected test forms, so
+the comparison is not necessarily an independent test of the pretrained model.
+The CRNN test split is held out only if the checkpoint was trained using this
+repository's default split and the same IAM dataset.
 
 ## Multi-line pages
 
