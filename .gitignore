@@ -1,0 +1,7 @@
+# Handwriting dataset and other image files
+*.png
+*.jpg
+*.jpeg
+*.tif
+*.tiff
+*.bmp
