@@ -4,6 +4,8 @@ Line-level handwriting recognition with neural networks, trained on the
 [IAM Handwriting Database](https://fki.tic.unibe.ch/databases/iam-handwriting-database)
 (free registration required).
 
+Magyar nyelvű projektbemutató: [DOKUMENTACIO.md](DOKUMENTACIO.md).
+
 ## Setup
 
 ```bash
